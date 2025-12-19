@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>The Genesis Grimoire v20.0 - Ultimate Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #d93025; /* D&D Red */
+            --primary-dark: #8a0e0e;
+            --gold: #d4af37;
+            --bg-dark: #0f0f0f;
+            --panel-bg: rgba(20, 20, 20, 0.95);
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            
+            /* Warna Indikator */
+            --stat-high: #27ae60;
+            --stat-mid: #f39c12;
+            --stat-low: #c0392b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; padding: 15px;
+            /* Background Texture */
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(217, 48, 37, 0.2), transparent 70%),
+                url('https://www.transparenttextures.com/patterns/dark-leather.png');
+            background-attachment: fixed;
+        }
+
+        .container {
+            background-color: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            width: 100%; max-width: 900px; padding: 2.5rem;
+            border-radius: 16px; border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            animation: fadeIn 0.8s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Border Top Decoration */
+        .container::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+        }
+
+        /* HEADER & LOGO SVG */
+        .header { text-align: center; margin-bottom: 2.5rem; }
+        
+        .logo-container {
+            width: 120px; height: 120px; margin: 0 auto 15px auto;
+            filter: drop-shadow(0 0 20px rgba(217, 48, 37, 0.5));
+            animation: floatLogo 5s ease-in-out infinite;
+        }
+        
+        @keyframes floatLogo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+        .header h1 { 
+            font-family: 'Cinzel', serif; margin: 0; font-size: 2.2rem; color: #fff; 
+            text-transform: uppercase; letter-spacing: 3px; text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+        .header h1 span { color: var(--primary); }
+        .header p { color: var(--gold); font-size: 0.85rem; margin-top: 8px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.8; }
+
+        /* INTRO SCREEN */
+        .intro-screen { text-align: center; display: block; animation: slideUp 0.6s; }
+        .intro-text { 
+            font-size: 1.1rem; line-height: 1.7; color: var(--text-muted); 
+            margin-bottom: 2.5rem; max-width: 650px; margin-left: auto; margin-right: auto; 
+        }
+        .btn-start {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
+            color: white; border: none; padding: 18px 50px; font-size: 1.2rem; 
+            font-family: 'Cinzel', serif; font-weight: 700; border-radius: 50px; 
+            cursor: pointer; transition: all 0.3s; box-shadow: 0 5px 25px rgba(217, 48, 37, 0.4);
+            letter-spacing: 1px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-start:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 40px rgba(217, 48, 37, 0.6); }
+
+        /* QUIZ SECTION */
+        .quiz-section { display: none; animation: fadeIn 0.5s; }
+        .progress-bar-bg { background: rgba(255,255,255,0.05); height: 6px; margin-bottom: 30px; border-radius: 3px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--gold); width: 0%; transition: width 0.4s ease; box-shadow: 0 0 10px var(--gold); }
+        
+        .question-card { display: none; }
+        .question-card.active { display: block; animation: slideUp 0.4s; }
+        .question-text { font-family: 'Cinzel', serif; font-size: 1.5rem; margin-bottom: 2rem; text-align: center; color: #fff; }
+        
+        .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+        .alignment-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+        .option-btn {
+            background: rgba(255,255,255,0.03); color: var(--text-muted); padding: 20px; border-radius: 10px; 
+            border: 1px solid rgba(255,255,255,0.08); cursor: pointer; text-align: left; transition: all 0.2s;
+            position: relative; overflow: hidden;
+        }
+        .option-btn::after { content:''; position: absolute; left:0; top:0; width: 4px; height: 100%; background: var(--primary); opacity: 0; transition: 0.2s; }
+        .option-btn:hover { background: rgba(255,255,255,0.08); border-color: var(--gold); color: #fff; transform: translateY(-2px); }
+        .option-btn:hover::after { opacity: 1; }
+        .option-btn strong { display: block; color: var(--text-main); font-family: 'Cinzel', serif; margin-bottom: 5px; font-size: 1.1rem; }
+        .option-btn small { font-size: 0.85rem; line-height: 1.4; display: block; }
+
+        /* RESULT SECTION */
+        .result-card { display: none; animation: slideUp 0.7s; }
+        .result-header { text-align: center; margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; }
+        .result-label { color: var(--gold); letter-spacing: 3px; font-size: 0.75rem; text-transform: uppercase; font-weight: bold; margin-bottom: 5px; display: block;}
+        .result-name { font-family: 'Cinzel', serif; margin: 0; color: var(--primary); font-size: 2.5rem; text-shadow: 0 0 20px rgba(217, 48, 37, 0.3); }
+        .badge { padding: 6px 14px; border-radius: 20px; background: #222; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; display: inline-block; margin-top:10px; font-weight: bold; border: 1px solid #444;}
+
+        /* CONTENT BOXES (Modular) */
+        .explain-box {
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+            padding: 20px; border-radius: 12px; margin-bottom: 20px; position: relative;
+        }
+        .box-head { 
+            font-family: 'Cinzel', serif; color: var(--gold); font-size: 1.2rem; 
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; margin-bottom: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .helper-text { font-size: 0.9rem; color: var(--text-muted); font-style: italic; display: block; margin-bottom: 15px; line-height: 1.5; }
+
+        /* Grids */
+        .identity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .id-item strong { display: block; color: #fff; font-size: 1.3rem; margin-bottom: 5px; font-family: 'Cinzel', serif; }
+        .id-item span { display: block; font-size: 0.95rem; color: #aaa; line-height: 1.5; }
+
+        .combat-stats { display: flex; justify-content: space-between; gap: 10px; }
+        .c-stat { 
+            background: rgba(0,0,0,0.4); padding: 15px 10px; border-radius: 8px; text-align: center; border: 1px solid rgba(255,255,255,0.1); width: 32%;
+        }
+        .c-val { font-size: 2rem; font-weight: 900; color: #fff; display: block; line-height: 1; margin-bottom: 5px; }
+        .c-label { font-size: 0.75rem; text-transform: uppercase; color: var(--gold); font-weight: bold; letter-spacing: 1px; display: block; }
+        .c-desc { font-size: 0.7rem; color: #777; display: block; margin-top: 5px; line-height: 1.3; }
+
+        .attr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .attr-card { background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(255,255,255,0.05); transition: transform 0.2s;}
+        .attr-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+        .attr-val { font-size: 1.6rem; font-weight: bold; color: #fff; display: block; line-height: 1; margin-bottom: 5px;}
+        .attr-mod { font-size: 0.9rem; color: var(--gold); background: #333; padding: 2px 8px; border-radius: 6px; display: inline-block; font-weight: bold; }
+        .attr-name { font-size: 0.7rem; font-weight: bold; color: var(--text-muted); display: block; text-transform: uppercase; letter-spacing: 1px; margin-top: 5px;}
+        .attr-exp { font-size: 0.7rem; color: #666; display: block; line-height: 1.3; margin-top: 5px; min-height: 35px;}
+
+        /* Calculator */
+        .atk-calc { 
+            background: linear-gradient(90deg, rgba(217, 48, 37, 0.1), transparent); 
+            border-left: 3px solid var(--primary); padding: 15px; border-radius: 0 8px 8px 0; 
+        }
+        .formula-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .formula { font-family: 'Courier New', monospace; font-weight: bold; color: var(--gold); background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 4px; }
+        .explain-small { font-size: 0.85rem; color: #aaa; font-style: italic; }
+
+        /* Buttons */
+        .btn-group { margin-top: 30px; display: grid; gap: 10px; }
+        .btn-action { width: 100%; padding: 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: 'Cinzel', serif; text-transform: uppercase; font-size: 1rem; transition: all 0.3s; }
+        .btn-pdf { background: var(--text-main); color: var(--bg-dark); }
+        .btn-pdf:hover { background: #fff; box-shadow: 0 0 15px rgba(255,255,255,0.3); }
+        .btn-restart { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: var(--text-muted); }
+        .btn-restart:hover { border-color: #fff; color: #fff; }
+
+        @media (max-width: 600px) {
+            .container { padding: 1.5rem; }
+            .header h1 { font-size: 1.8rem; }
+            .identity-grid { grid-template-columns: 1fr; }
+            .attr-grid { grid-template-columns: repeat(2, 1fr); }
+            .formula-row { flex-direction: column; align-items: flex-start; gap: 5px; }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="logo-container">
+            <svg viewBox="0 0 800 1000" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; fill:var(--primary);">
+                <g transform="translate(50, 950) scale(0.1, -0.1)">
+                    <path d="M2516 8100 c-485 -56 -867 -268 -1136 -631 -303 -408 -355 -1048 -121 -1469 l36 -65 6 135 c3 74 9 149 13 165 10 38 162 524 177 562 13 36 5 51 135 -257 58 -140 123 -279 144 -309 49 -72 115 -135 215 -206 l80 -57 6 148 c8 182 30 317 73 449 22 67 35 130 40 191 14 192 75 334 196 454 117 118 239 170 395 170 267 0 470 -169 546 -455 17 -64 22 -109 22 -220 0 -160 -14 -237 -69 -378 -19 -51 -38 -101 -41 -113 -9 -39 160 -230 402 -452 93 -86 191 -176 217 -200 l47 -44 61 93 c72 110 196 358 241 479 89 245 129 502 109 701 -38 382 -179 687 -426 917 -212 199 -465 317 -809 377 -107 19 -444 28 -559 15z"/>
+                    <path d="M2393 6637 c-112 -171 -158 -628 -88 -863 12 -41 22 -54 61 -78 74 -46 220 -191 273 -272 45 -66 91 -167 91 -197 0 -6 -7 0 -17 13 -108 162 -200 235 -545 433 -214 123 -315 190 -411 272 -79 68 -168 177 -207 255 -22 44 -23 44 -33 20 -5 -14 -12 -77 -15 -141 -5 -132 15 -233 68 -347 24 -52 27 -63 13 -57 -90 34 -605 74 -559 43 67 -46 170 -134 222 -190 108 -119 146 -220 105 -284 -29 -48 -122 -108 -371 -244 -124 -67 -259 -145 -300 -173 -88 -58 -191 -140 -185 -146 3 -2 40 2 82 10 43 7 132 13 198 13 154 0 239 -23 310 -86 100 -88 117 -192 69 -427 -14 -69 -28 -135 -31 -145 -4 -15 6 -10 38 18 145 124 345 259 517 347 104 54 280 124 336 134 73 14 45 25 -154 60 -47 8 -97 15 -112 15 -16 0 -28 4 -28 9 0 14 104 108 161 144 118 75 263 133 429 169 76 17 131 22 275 22 125 1 186 -3 200 -11 18 -11 15 -12 -26 -13 -169 -1 -551 -117 -648 -197 l-24 -20 64 -12 c89 -17 289 -72 289 -80 0 -3 -21 -17 -47 -31 -113 -60 -235 -166 -317 -274 -53 -71 -122 -194 -113 -203 3 -2 24 5 47 17 109 56 290 75 418 45 293 -69 418 -338 286 -613 -20 -42 -57 -96 -85 -125 -27 -28 -49 -53 -49 -55 0 -7 155 10 219 24 35 8 66 13 68 11 1 -2 -7 -23 -20 -47 -30 -58 -110 -148 -172 -195 l-50 -38 64 7 c180 20 419 134 533 253 37 39 88 110 88 123 0 4 -30 5 -68 2 -166 -11 -202 65 -143 312 l18 76 -40 -30 c-50 -36 -87 -38 -124 -6 -26 23 -28 29 -28 103 1 81 23 166 71 267 18 37 21 52 12 57 -19 12 -174 38 -271 45 -48 4 -86 9 -83 11 10 10 198 53 306 70 166 26 493 25 568 0 31 -11 59 -29 69 -43 25 -38 12 -129 -30 -218 l-35 -73 118 -7 c258 -15 396 -76 451 -198 20 -44 24 -69 24 -150 l-1 -96 27 13 c43 23 138 114 191 185 127 167 215 452 193 627 l-7 54 -27 -43 c-37 -58 -122 -135 -174 -158 l-42 -19 -7 44 c-3 25 -16 60 -27 79 -21 34 -80 79 -116 90 -19 5 -20 13 -17 105 7 206 -76 406 -264 631 -73 88 -157 170 -386 378 -392 359 -550 604 -584 907 l-6 60 -25 -48 c-45 -90 -65 -190 -66 -332 -1 -153 10 -200 61 -262 20 -25 125 -125 233 -223 332 -303 464 -454 556 -639 54 -108 55 -133 2 -50 -91 141 -203 256 -564 581 -450 403 -622 660 -643 953 l-8 100 -31 -48z m961 -1669 c77 -41 189 -152 239 -238 59 -102 48 -117 -60 -85 -106 32 -178 113 -233 263 -16 45 -30 85 -30 87 0 12 26 3 84 -27z"/>
+                    <path d="M6440 5416 c-153 -46 -279 -124 -524 -323 -176 -144 -241 -182 -283 -168 -20 8 -29 18 -31 38 -4 33 44 140 94 210 19 27 33 51 31 53 -8 8 -174 -116 -264 -198 -202 -183 -383 -419 -499 -649 -48 -96 -94 -210 -94 -232 0 -7 53 39 118 103 332 326 796 567 1225 635 89 14 323 22 334 11 3 -2 -22 -7 -54 -11 -619 -67 -1276 -489 -1828 -1175 -89 -110 -101 -130 -83 -130 7 0 45 -16 83 -36 63 -32 160 -106 367 -279 l67 -56 89 178 c235 469 558 919 767 1068 236 168 545 224 815 148 30 -8 93 -35 138 -59 l84 -44 45 31 c139 96 424 184 706 219 96 12 349 9 412 -6 l30 -7 -30 33 c-49 52 -174 153 -265 214 -298 199 -624 299 -918 282 -140 -8 -224 -25 -408 -82 -158 -49 -217 -55 -234 -25 -31 59 13 125 142 211 51 34 95 64 97 66 12 12 -64 0 -129 -20z"/>
+                    <path d="M879 4407 c-81 -67 -232 -222 -300 -306 -195 -245 -322 -526 -357 -789 l-9 -64 54 60 c63 72 109 102 152 102 58 0 61 -70 9 -219 -10 -31 -32 -110 -48 -176 -105 -435 -103 -848 6 -1223 60 -208 165 -419 293 -587 49 -65 192 -227 197 -223 1 2 -9 44 -22 93 -31 116 -32 212 -4 243 21 22 45 27 74 16 8 -3 48 -47 89 -97 175 -217 312 -341 496 -446 190 -109 381 -182 596 -227 95 -20 159 -27 310 -31 380 -11 680 51 1000 207 461 224 837 613 1146 1187 l44 82 -30 32 c-53 56 -631 539 -645 539 -3 0 -27 -35 -55 -77 -199 -306 -465 -557 -733 -692 -335 -168 -706 -118 -969 133 -211 199 -313 459 -314 793 0 173 19 295 72 459 81 251 220 488 415 708 43 48 60 74 53 81 -5 5 -56 10 -112 9 -79 0 -113 -5 -152 -20 -27 -12 -139 -83 -248 -158 -109 -76 -201 -135 -204 -132 -8 8 77 483 94 523 l14 36 -78 -43 c-249 -137 -369 -234 -600 -487 -105 -114 -200 -217 -212 -227 l-21 -19 5 44 c3 24 12 154 21 289 11 182 23 282 45 391 31 156 36 238 17 257 -17 17 -18 17 -89 -41z"/>
+                    <path d="M3202 4223 c-7 -22 -12 -75 -12 -116 0 -146 49 -223 234 -366 119 -92 181 -157 206 -214 10 -24 25 -101 34 -177 16 -141 39 -224 81 -296 39 -66 125 -163 196 -221 614 -497 795 -655 851 -740 98 -149 117 -257 99 -570 -17 -293 -2 -396 80 -553 73 -140 195 -260 342 -335 108 -55 128 -58 92 -11 -125 164 -148 432 -53 621 30 60 88 136 99 129 5 -3 9 -22 9 -43 0 -64 47 -226 94 -326 149 -315 399 -519 721 -587 130 -27 345 -27 488 2 197 39 391 118 532 218 74 52 149 122 167 155 9 17 8 19 -8 13 -135 -52 -411 -18 -598 73 -44 22 -97 53 -116 70 l-35 30 105 -6 c323 -18 649 109 862 336 82 86 119 139 168 243 57 121 72 184 77 339 5 117 2 148 -17 225 -108 433 -530 745 -1007 744 l-108 0 58 -24 c128 -53 233 -150 293 -270 32 -67 37 -86 42 -170 4 -77 1 -106 -17 -164 -66 -219 -306 -366 -617 -379 -67 -3 -143 -2 -169 1 l-47 7 62 64 c188 196 203 560 35 831 -43 69 -128 159 -173 183 -26 14 -25 16 -11 -64 27 -157 -58 -326 -202 -402 -50 -26 -63 -28 -164 -28 -102 0 -115 2 -175 31 -36 17 -90 51 -120 75 -30 25 -176 145 -325 268 -677 559 -668 552 -763 581 -40 13 -120 24 -211 30 -171 12 -203 21 -235 63 -28 37 -38 69 -66 196 -24 114 -56 172 -113 205 -56 33 -100 43 -237 56 -176 18 -266 54 -342 138 -33 36 -48 71 -72 166 -1 5 -7 -9 -14 -31z"/>
+                </g>
+            </svg>
+        </div>
+        <h1>The Genesis <span>Grimoire</span></h1>
+        <p>Buku Panduan Penempaan Karakter</p>
+    </div>
+
+    <div id="introScreen" class="intro-screen">
+        <h2 style="font-family:'Cinzel', serif; color:#fff; font-size:1.8rem; margin-bottom:20px;">Selamat Datang, Sang Penjelajah!</h2>
+        <p class="intro-text">
+            Jangan takut akan ketidaktahuan. Grimoire ini adalah mentor pribadimu untuk memasuki dunia <em>Dungeons & Dragons</em>.
+            <br><br>
+            Kami akan membimbingmu memilih <strong>Ras</strong>, <strong>Kelas</strong>, dan menjelaskan setiap angka yang tertera pada lembar karaktermu nanti.
+        </p>
+        <button class="btn-start" onclick="startQuiz()">⚔️ Mulai Penempaan</button>
+    </div>
+
+    <div id="quizSection" class="quiz-section">
+        <div class="progress-bar-bg"><div id="progressBar" class="progress-bar"></div></div>
+        <div id="quizContainer"></div>
+    </div>
+
+    <div id="resultContainer" class="result-card">
+        <div class="result-header">
+            <div class="result-label">Hasil Analisis Jiwa</div>
+            <h1 id="resCharName" class="result-name">...</h1>
+            <span id="resAlignBadge" class="badge">...</span>
+        </div>
+
+        <div class="explain-box">
+            <div class="box-head">👤 Identitas Karakter</div>
+            <span class="helper-text">Ini adalah pondasi karaktermu. Kombinasi ini menentukan bagaimana kamu berinteraksi dengan dunia.</span>
+            <div class="identity-grid">
+                <div class="id-item">
+                    <strong id="resRace">...</strong>
+                    <span id="raceDesc">Penjelasan ras akan muncul di sini...</span>
+                </div>
+                <div class="id-item">
+                    <strong id="resClass">...</strong>
+                    <span id="classDesc">Penjelasan kelas akan muncul di sini...</span>
+                </div>
+            </div>
+            
+            <div style="margin-top:20px; text-align:center; padding-top:15px; border-top:1px dashed rgba(255,255,255,0.1);">
+                <div style="font-size:0.75rem; color:#888; text-transform:uppercase; letter-spacing:1px;">Saran Nama Pahlawan</div>
+                <div id="generatedName" style="font-family:'Cinzel',serif; font-size:1.6rem; color:var(--gold); font-weight:bold; margin:5px 0;">...</div>
+                <button onclick="rerollName()" style="background:none; border:none; color:#aaa; cursor:pointer; font-size:0.8rem; text-decoration:underline;">(Acak Nama Lain)</button>
+            </div>
+        </div>
+
+        <div class="explain-box">
+            <div class="box-head">🛡️ Status Bertahan</div>
+            <span class="helper-text">Tiga angka paling penting untuk menjaga nyawamu dalam pertempuran.</span>
+            <div class="combat-stats">
+                <div class="c-stat">
+                    <span class="c-label">Armor Class (AC)</span>
+                    <span class="c-val" id="valAC">10</span>
+                    <span class="c-desc">Tingkat pertahanan. Musuh harus melempar dadu ≥ angka ini untuk melukaimu.</span>
+                </div>
+                <div class="c-stat">
+                    <span class="c-label">Hit Points (HP)</span>
+                    <span class="c-val" id="valHP">10</span>
+                    <span class="c-desc">Darah / Nyawa. Jika angka ini menyentuh 0, kamu pingsan.</span>
+                </div>
+                <div class="c-stat">
+                    <span class="c-label">Speed</span>
+                    <span class="c-val">30ft</span>
+                    <span class="c-desc">Jarak maksimal kamu bisa berlari dalam satu giliran (6 petak).</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="explain-box">
+            <div class="box-head">📊 Atribut & Statistik</div>
+            <span class="helper-text">
+                Angka Besar = <strong>Skor</strong> (Potensi Murni).<br>
+                Angka Kecil = <strong>Modifier</strong> (Bonus yang ditambahkan ke dadu).
+            </span>
+            <div id="statGrid" class="attr-grid"></div>
+        </div>
+
+        <div class="explain-box" style="border-left-color: var(--primary);">
+            <div class="box-head" style="color:var(--primary);">⚔️ Mekanika Serangan</div>
+            <span class="helper-text">Saat giliranmu menyerang, ikuti rumus ini:</span>
+            
+            <div class="atk-calc">
+                <div style="margin-bottom:12px;">
+                    <strong>1. Attack Roll (Kena/Tidak?):</strong>
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:5px;">
+                        <span class="formula">d20 + <span id="atkMod">0</span> (Mod) + 2 (Prof)</span>
+                    </div>
+                    <div class="explain-small">Lempar d20. Jika hasil total ≥ AC Musuh, seranganmu berhasil!</div>
+                </div>
+                <div>
+                    <strong>2. Damage Roll (Seberapa Sakit?):</strong>
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:5px;">
+                        <span class="formula">[Dadu Senjata] + <span id="dmgMod">0</span> (Mod)</span>
+                    </div>
+                    <div class="explain-small">Lempar dadu damage. Jangan tambahkan Proficiency (+2) di sini.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="explain-box">
+            <div class="box-head">📜 Kemampuan Spesial</div>
+            <span class="helper-text">Keahlian unik yang didapat dari Ras dan Kelasmu.</span>
+            <ul id="featuresList" style="padding-left:20px; color:#ccc; font-size:0.95rem; line-height:1.6;"></ul>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-action btn-pdf" onclick="generatePDF()">📥 Simpan PDF (Lengkap)</button>
+            <button class="btn-action btn-restart" onclick="location.reload()">↺ Tempa Karakter Baru</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- NAVIGASI ---
+    function startQuiz() {
+        document.getElementById('introScreen').style.display = 'none';
+        document.getElementById('quizSection').style.display = 'block';
+        initQuiz();
+    }
+
+    // --- DATA PERTANYAAN (Logika v12 + Penjelasan v16) ---
+    const questions = [
+        { 
+            id: 1, text: "Apa peran tempur yang kamu inginkan?", 
+            options: [
+                { text: "TANK", sub: "Pelindung Tim (Garis Depan)", points: { tank: 3, str: 1, con: 2 } },
+                { text: "MELEE", sub: "Petarung Jarak Dekat", points: { melee: 3, str: 2 } },
+                { text: "MAGIC", sub: "Penyihir Ofensif", points: { magic: 3, int: 2 } },
+                { text: "RANGED", sub: "Penembak Jitu", points: { ranged: 3, dex: 2 } },
+                { text: "STEALTH", sub: "Penyusup Bayangan", points: { stealth: 3, dex: 2 } },
+                { text: "SUPPORT", sub: "Pendukung / Utility", points: { utility: 3, cha: 1 } },
+                { text: "HEALER", sub: "Dokter Tempur", points: { heal: 3, wis: 2 } },
+                { text: "HYPER", sub: "Penghancur Utama", points: { hyper: 3, str: 1, cha: 1 } }
+            ]
+        },
+        { 
+            id: 2, text: "Dari mana asal kekuatan utamamu?", 
+            options: [
+                { text: "Latihan Fisik", sub: "Disiplin & Otot", points: { martial: 3, str: 1 } },
+                { text: "Buku Sihir", sub: "Studi Akademis", points: { intel: 3, int: 2 } },
+                { text: "Iman / Dewa", sub: "Anugerah Ilahi", points: { divine: 3, wis: 2 } },
+                { text: "Alam Liar", sub: "Naluri Hewan", points: { nature: 3, wis: 1 } },
+                { text: "Darah Naga", sub: "Sihir Keturunan", points: { sorcery: 3, cha: 2 } },
+                { text: "Pakta Gelap", sub: "Kontrak Entitas", points: { pact: 3, cha: 2 } },
+                { text: "Chi / Batin", sub: "Energi Spiritual", points: { monk: 3, dex: 1, wis: 1 } },
+                { text: "Seni Musik", sub: "Harmoni Magis", points: { bard: 3, cha: 2 } }
+            ]
+        },
+        { 
+            id: 3, text: "Kompas Moral (Alignment):", 
+            options: [
+                { text: "Lawful Good", sub: "Taat Aturan & Baik", points: { lg: 5, good: 2 } }, 
+                { text: "Neutral Good", sub: "Kebaikan Hati Nurani", points: { ng: 5, good: 2 } }, 
+                { text: "Chaotic Good", sub: "Pemberontak Budiman", points: { cg: 5, good: 2 } },
+                { text: "Lawful Neutral", sub: "Hukum adalah Absolut", points: { ln: 5, lawful: 2 } }, 
+                { text: "True Neutral", sub: "Penjaga Keseimbangan", points: { tn: 5, nature: 2 } }, 
+                { text: "Chaotic Neutral", sub: "Kebebasan Murni", points: { cn: 5, chaotic: 2 } },
+                { text: "Lawful Evil", sub: "Tiran Penguasa", points: { le: 5, evil: 2 } }, 
+                { text: "Neutral Evil", sub: "Egois & Kejam", points: { ne: 5, evil: 2 } }, 
+                { text: "Chaotic Evil", sub: "Agen Kehancuran", points: { ce: 5, evil: 2 } }
+            ]
+        }
+    ];
+
+    // --- DATA ARCHETYPES (v16 STRUCTURE + v12 TAGS) ---
+    const archetypes = [
+        {
+            name: "Draconic Sorcerer", 
+            tags: ['sorcery', 'magic', 'hyper', 'cha'],
+            race: "Dragonborn", raceDesc: "Manusia naga yang kuat, memiliki nafas elemen dan fisik tangguh.",
+            class: "Sorcerer", classDesc: "Penyihir yang lahir dengan bakat sihir alami di dalam darahnya.",
+            primaryStat: "cha",
+            hpBase: 8, 
+            stats: { str: 10, dex: 13, con: 14, int: 8, wis: 12, cha: 15 },
+            features: [
+                "<b>Breath Weapon:</b> Aksi utama. Semburan naga (Api/Es/Petir) area. Musuh kena damage 2d6.",
+                "<b>Draconic Resilience:</b> Kulit bersisik keras. AC dasar = 13 + Dex (Tanpa Armor). HP Maks +1/level.",
+                "<b>Metamagic (Lv 3):</b> Kemampuan memanipulasi sihir (misal: merapal tanpa suara)."
+            ],
+            nameType: "dragon"
+        },
+        {
+            name: "Champion Fighter", 
+            tags: ['tank', 'melee', 'martial', 'str'],
+            race: "Human", raceDesc: "Manusia yang ambisius, mudah beradaptasi, dan gigih.",
+            class: "Fighter", classDesc: "Prajurit yang menguasai segala jenis senjata dan taktik perang.",
+            primaryStat: "str",
+            hpBase: 10,
+            stats: { str: 15, dex: 12, con: 14, int: 10, wis: 10, cha: 10 },
+            features: [
+                "<b>Fighting Style:</b> Pilih bonus spesialisasi (misal: +2 Damage Dueling atau +1 AC Defense).",
+                "<b>Second Wind:</b> Bonus Action untuk sembuhkan diri sendiri 1d10 + Level (1x per istirahat).",
+                "<b>Action Surge (Lv 2):</b> Lakukan 1 Aksi tambahan dalam giliranmu (sangat kuat)."
+            ],
+            nameType: "human"
+        },
+        {
+            name: "Thief Rogue", 
+            tags: ['stealth', 'ranged', 'dex'],
+            race: "Elf", raceDesc: "Makhluk anggun berumur panjang yang tinggal di hutan atau kota sihir.",
+            class: "Rogue", classDesc: "Ahli menyelinap, membuka kunci, dan memberikan serangan fatal.",
+            primaryStat: "dex",
+            hpBase: 8,
+            stats: { str: 8, dex: 15, con: 12, int: 13, wis: 14, cha: 10 },
+            features: [
+                "<b>Sneak Attack:</b> Tambah damage 1d6 jika kamu punya Advantage atau ada teman di dekat musuh.",
+                "<b>Cunning Action (Lv 2):</b> Bisa Dash (Lari), Disengage (Kabur), atau Hide (Sembunyi) sebagai Bonus Action.",
+                "<b>Darkvision:</b> Bisa melihat dalam kegelapan hingga 60 kaki."
+            ],
+            nameType: "elf"
+        },
+        {
+            name: "Life Cleric", 
+            tags: ['heal', 'divine', 'tank', 'wis'],
+            race: "Dwarf", raceDesc: "Pendek, kekar, dan tangguh seperti batu karang. Ahli pertukangan.",
+            class: "Cleric", classDesc: "Penyalur kekuatan dewa untuk menyembuhkan teman dan membasmi kejahatan.",
+            primaryStat: "wis",
+            hpBase: 8,
+            stats: { str: 13, dex: 8, con: 15, int: 10, wis: 15, cha: 12 },
+            features: [
+                "<b>Disciple of Life:</b> Sihir penyembuhanmu lebih kuat (Bonus 2 + Level Mantra).",
+                "<b>Heavy Armor Proficiency:</b> Bisa menggunakan baju besi terberat (AC Tinggi).",
+                "<b>Dwarven Resilience:</b> Tahan terhadap racun."
+            ],
+            nameType: "dwarf"
+        },
+        {
+            name: "Fiend Warlock",
+            tags: ['pact', 'magic', 'evil', 'cha'],
+            race: "Tiefling", raceDesc: "Manusia dengan darah keturunan iblis (bertanduk & berekor).",
+            class: "Warlock", classDesc: "Penyihir yang mendapat kekuatan melalui perjanjian dengan entitas gaib.",
+            primaryStat: "cha",
+            hpBase: 8,
+            stats: { str: 8, dex: 13, con: 14, int: 10, wis: 12, cha: 15 },
+            features: [
+                "<b>Pact Magic:</b> Slot sihir sedikit tapi selalu level maksimal & pulih cepat.",
+                "<b>Dark One's Blessing:</b> Mendapat HP sementara (Temp HP) setiap kali membunuh musuh.",
+                "<b>Eldritch Blast:</b> Sihir serangan jarak jauh andalan (1d10 Force Damage)."
+            ],
+            nameType: "fiend"
+        }
+    ];
+
+    // DEFINISI STATISTIK
+    const statInfo = {
+        str: "Kekuatan Otot. (Melee & Angkat Beban)",
+        dex: "Ketangkasan. (AC, Panah & Refleks)",
+        con: "Fisik/Stamina. (Menentukan HP)",
+        int: "Kecerdasan. (Analisis & Sihir Wizard)",
+        wis: "Intuisi/Indra. (Persepsi & Sihir Cleric)",
+        cha: "Kepribadian. (Diplomasi & Sihir Sorcerer)"
+    };
+
+    let userPoints = {};
+    let finalChar = null;
+    let selectedAlignment = "";
+
+    // --- LOGIC ---
+    function initQuiz() {
+        const c = document.getElementById('quizContainer');
+        c.innerHTML = "";
+        questions.forEach((q, i) => {
+            let div = document.createElement('div');
+            div.className = `question-card ${i===0?'active':''}`;
+            div.id = `q-${i}`;
+            let html = `<div class="question-text">${q.text}</div><div class="options-grid">`;
+            q.options.forEach(opt => {
+                html += `<button class="option-btn" onclick="nextQ(${i}, ${JSON.stringify(opt.points).replace(/"/g,"&quot;")}, '${opt.text}')">
+                    <strong>${opt.text}</strong>${opt.sub?`<small>${opt.sub}</small>`:''}
+                </button>`;
+            });
+            div.innerHTML = html + "</div>";
+            c.appendChild(div);
+        });
+    }
+
+    function nextQ(idx, pts, txt) {
+        if(questions[idx].text.includes("Moral")) selectedAlignment = txt;
+        for(let k in pts) userPoints[k] = (userPoints[k]||0)+pts[k];
+        
+        document.getElementById(`q-${idx}`).classList.remove('active');
+        document.getElementById('progressBar').style.width = `${((idx+1)/questions.length)*100}%`;
+        
+        if(idx < questions.length-1) document.getElementById(`q-${idx+1}`).classList.add('active');
+        else showResult();
+    }
+
+    function showResult() {
+        document.getElementById('quizSection').style.display = 'none';
+        document.getElementById('resultContainer').style.display = 'block';
+        
+        let best = archetypes[0], max = -1;
+        archetypes.forEach(a => {
+            let s = 0;
+            // 1. Match Tags
+            a.tags.forEach(t => s += (userPoints[t] || 0));
+            // 2. Match Primary Stat (Weighted heavily)
+            s += (userPoints[a.primaryStat] || 0);
+            
+            if(s > max) { max = s; best = a; }
+        });
+        finalChar = best;
+        renderChar();
+    }
+
+    function getMod(val) { return Math.floor((val-10)/2); }
+    function fmtMod(val) { return val>=0 ? `+${val}` : `${val}`; }
+
+    function renderChar() {
+        document.getElementById('resCharName').innerText = finalChar.name;
+        document.getElementById('resAlignBadge').innerText = selectedAlignment || "Neutral";
+        document.getElementById('resRace').innerText = finalChar.race;
+        document.getElementById('raceDesc').innerText = finalChar.raceDesc;
+        document.getElementById('resClass').innerText = finalChar.class;
+        document.getElementById('classDesc').innerText = finalChar.classDesc;
+
+        rerollName();
+
+        const modDex = getMod(finalChar.stats.dex);
+        const modCon = getMod(finalChar.stats.con);
+        const ac = (finalChar.name.includes("Draconic")) ? 13 + modDex : (10 + modDex);
+        const hp = finalChar.hpBase + modCon;
+        
+        document.getElementById('valAC').innerText = ac;
+        document.getElementById('valHP').innerText = hp;
+
+        let htmlStats = "";
+        for(let k in finalChar.stats) {
+            let val = finalChar.stats[k];
+            let mod = getMod(val);
+            htmlStats += `<div class="attr-card"><span class="attr-val">${val}</span><span class="attr-mod">${fmtMod(mod)}</span><span class="attr-name">${k.toUpperCase()}</span><span class="attr-exp">${statInfo[k]}</span></div>`;
+        }
+        document.getElementById('statGrid').innerHTML = htmlStats;
+
+        const pMod = getMod(finalChar.stats[finalChar.primaryStat]);
+        document.getElementById('atkMod').innerText = fmtMod(pMod);
+        document.getElementById('dmgMod').innerText = fmtMod(pMod);
+        document.getElementById('featuresList').innerHTML = finalChar.features.map(f => `<li>${f}</li>`).join('');
+    }
+
+    const names = {
+        dragon: ["Balasar", "Rhogar", "Patrin", "Donaar"],
+        human: ["Ander", "Corrin", "Eldon", "Rosie"],
+        elf: ["Adran", "Aramil", "Thia", "Lia"],
+        dwarf: ["Thorin", "Balin", "Gardain", "Diesa"],
+        fiend: ["Kairon", "Melech", "Akta", "Bryseis"]
+    };
+    function rerollName() {
+        const list = names[finalChar.nameType] || names.human;
+        document.getElementById('generatedName').innerText = list[Math.floor(Math.random()*list.length)];
+    }
+
+    // --- PDF GENERATOR (Professional v18 Logic) ---
+    async function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        // --- 1. HEADER BLOCK ---
+        doc.setFillColor(25, 25, 25);
+        doc.rect(0, 0, 210, 45, 'F');
+        
+        doc.setTextColor(217, 48, 37); // Merah
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(22);
+        const charName = document.getElementById('generatedName').innerText.toUpperCase();
+        doc.text(charName, 105, 20, { align: "center" });
+        
+        doc.setTextColor(255, 255, 255); // Putih
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "normal");
+        doc.text(`ARCHETYPE: ${finalChar.name.toUpperCase()}  |  ALIGNMENT: ${selectedAlignment.toUpperCase()}`, 105, 30, { align: "center" });
+        doc.setFontSize(10);
+        doc.setTextColor(200, 200, 200);
+        doc.text(`${finalChar.race} ${finalChar.class}`, 105, 38, { align: "center" });
+
+        let y = 60;
+
+        // --- 2. COMBAT STATS (Lingkaran Visual) ---
+        const modDex = getMod(finalChar.stats.dex);
+        const modCon = getMod(finalChar.stats.con);
+        const ac = (finalChar.name.includes("Draconic")) ? 13 + modDex : (10 + modDex);
+        const hp = finalChar.hpBase + modCon;
+
+        const drawStatCircle = (x, label, val) => {
+            doc.setFillColor(240, 240, 240);
+            doc.setDrawColor(100, 100, 100);
+            doc.circle(x, y + 5, 12, 'FD');
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(16);
+            doc.setTextColor(0, 0, 0);
+            doc.text(String(val), x, y + 7, { align: "center" });
+            doc.setFontSize(9);
+            doc.text(label, x, y + 22, { align: "center" });
+        };
+
+        drawStatCircle(60, "AC (Armor)", ac);
+        drawStatCircle(105, "HP (Darah)", hp);
+        drawStatCircle(150, "SPEED", "30");
+
+        y += 40;
+
+        // --- 3. STATISTIK GRID ---
+        doc.setFontSize(14);
+        doc.setTextColor(217, 48, 37);
+        doc.text("ATRIBUT DASAR", 15, y);
+        y += 10;
+
+        const statsOrder = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+        let xPos = 15;
+        
+        statsOrder.forEach((k, index) => {
+            let val = finalChar.stats[k];
+            let mod = fmtMod(getMod(val));
+            
+            doc.setDrawColor(200, 200, 200);
+            doc.setFillColor(250, 250, 250);
+            doc.rect(xPos, y, 25, 25, 'FD');
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(8);
+            doc.setFont("helvetica", "bold");
+            doc.text(k.toUpperCase(), xPos + 12.5, y + 5, { align: "center" });
+            
+            doc.setFontSize(14);
+            doc.text(String(val), xPos + 12.5, y + 15, { align: "center" });
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            doc.text(mod, xPos + 12.5, y + 22, { align: "center" });
+
+            xPos += 30; 
+        });
+
+        y += 40;
+
+        // --- 4. ATTACK CALCULATOR ---
+        doc.setFillColor(245, 245, 245);
+        doc.rect(15, y, 180, 25, 'F');
+        doc.setFontSize(12);
+        doc.setTextColor(217, 48, 37);
+        doc.text("MEKANIKA SERANGAN (ATTACK ROLLS)", 20, y + 8);
+        
+        const pMod = getMod(finalChar.stats[finalChar.primaryStat]);
+        const atkVal = fmtMod(pMod);
+        
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(10);
+        doc.text(`1. Attack Roll (Kena?): d20 + ${atkVal} (Mod) + 2 (Proficiency)`, 20, y + 16);
+        doc.text(`2. Damage Roll (Luka): [Dadu Senjata] + ${atkVal} (Mod)`, 20, y + 21);
+
+        y += 40;
+
+        // --- 5. FEATURES LIST ---
+        doc.setFontSize(14);
+        doc.setTextColor(217, 48, 37);
+        doc.text("KEMAMPUAN & FITUR", 15, y);
+        y += 10;
+        
+        doc.setFontSize(10);
+        doc.setTextColor(0, 0, 0);
+        doc.setFont("helvetica", "normal");
+        
+        finalChar.features.forEach(f => {
+            let clean = f.replace(/<b>/g, "").replace(/<\/b>/g, " - ");
+            let lines = doc.splitTextToSize(`• ${clean}`, 180);
+            doc.text(lines, 15, y);
+            y += (lines.length * 6) + 2;
+        });
+
+        // Footer
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text("Generated by The Genesis Grimoire", 105, 290, { align: "center" });
+
+        doc.save(`${charName}_CharacterSheet.pdf`);
+    }
+</script>
+</body>
+</html>

@@ -3,21 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-    <title>The Genesis Grimoire v20.0 - Ultimate Edition</title>
+    <title>The Genesis Grimoire v20.0</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
     
     <style>
         :root {
-            --primary: #d93025; /* D&D Red */
+            --primary: #d93025;
             --primary-dark: #8a0e0e;
             --gold: #d4af37;
             --bg-dark: #0f0f0f;
             --panel-bg: rgba(20, 20, 20, 0.95);
             --text-main: #e0e0e0;
             --text-muted: #a0a0a0;
-            
-            /* Warna Indikator */
             --stat-high: #27ae60;
             --stat-mid: #f39c12;
             --stat-low: #c0392b;
@@ -31,7 +29,6 @@
             color: var(--text-main);
             display: flex; justify-content: center; align-items: center;
             min-height: 100vh; margin: 0; padding: 15px;
-            /* Background Texture */
             background-image: 
                 radial-gradient(circle at 50% 0%, rgba(217, 48, 37, 0.2), transparent 70%),
                 url('https://www.transparenttextures.com/patterns/dark-leather.png');
@@ -49,13 +46,11 @@
             overflow: hidden;
         }
 
-        /* Border Top Decoration */
         .container::before {
             content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
             background: linear-gradient(90deg, transparent, var(--gold), transparent);
         }
 
-        /* HEADER & LOGO SVG */
         .header { text-align: center; margin-bottom: 2.5rem; }
         
         .logo-container {
@@ -73,7 +68,6 @@
         .header h1 span { color: var(--primary); }
         .header p { color: var(--gold); font-size: 0.85rem; margin-top: 8px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.8; }
 
-        /* INTRO SCREEN */
         .intro-screen { text-align: center; display: block; animation: slideUp 0.6s; }
         .intro-text { 
             font-size: 1.1rem; line-height: 1.7; color: var(--text-muted); 
@@ -88,7 +82,6 @@
         }
         .btn-start:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 40px rgba(217, 48, 37, 0.6); }
 
-        /* QUIZ SECTION */
         .quiz-section { display: none; animation: fadeIn 0.5s; }
         .progress-bar-bg { background: rgba(255,255,255,0.05); height: 6px; margin-bottom: 30px; border-radius: 3px; overflow: hidden; }
         .progress-bar { height: 100%; background: var(--gold); width: 0%; transition: width 0.4s ease; box-shadow: 0 0 10px var(--gold); }
@@ -111,14 +104,12 @@
         .option-btn strong { display: block; color: var(--text-main); font-family: 'Cinzel', serif; margin-bottom: 5px; font-size: 1.1rem; }
         .option-btn small { font-size: 0.85rem; line-height: 1.4; display: block; }
 
-        /* RESULT SECTION */
         .result-card { display: none; animation: slideUp 0.7s; }
         .result-header { text-align: center; margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; }
         .result-label { color: var(--gold); letter-spacing: 3px; font-size: 0.75rem; text-transform: uppercase; font-weight: bold; margin-bottom: 5px; display: block;}
         .result-name { font-family: 'Cinzel', serif; margin: 0; color: var(--primary); font-size: 2.5rem; text-shadow: 0 0 20px rgba(217, 48, 37, 0.3); }
         .badge { padding: 6px 14px; border-radius: 20px; background: #222; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; display: inline-block; margin-top:10px; font-weight: bold; border: 1px solid #444;}
 
-        /* CONTENT BOXES (Modular) */
         .explain-box {
             background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
             padding: 20px; border-radius: 12px; margin-bottom: 20px; position: relative;
@@ -130,7 +121,6 @@
         }
         .helper-text { font-size: 0.9rem; color: var(--text-muted); font-style: italic; display: block; margin-bottom: 15px; line-height: 1.5; }
 
-        /* Grids */
         .identity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .id-item strong { display: block; color: #fff; font-size: 1.3rem; margin-bottom: 5px; font-family: 'Cinzel', serif; }
         .id-item span { display: block; font-size: 0.95rem; color: #aaa; line-height: 1.5; }
@@ -151,7 +141,6 @@
         .attr-name { font-size: 0.7rem; font-weight: bold; color: var(--text-muted); display: block; text-transform: uppercase; letter-spacing: 1px; margin-top: 5px;}
         .attr-exp { font-size: 0.7rem; color: #666; display: block; line-height: 1.3; margin-top: 5px; min-height: 35px;}
 
-        /* Calculator */
         .atk-calc { 
             background: linear-gradient(90deg, rgba(217, 48, 37, 0.1), transparent); 
             border-left: 3px solid var(--primary); padding: 15px; border-radius: 0 8px 8px 0; 
@@ -160,7 +149,6 @@
         .formula { font-family: 'Courier New', monospace; font-weight: bold; color: var(--gold); background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 4px; }
         .explain-small { font-size: 0.85rem; color: #aaa; font-style: italic; }
 
-        /* Buttons */
         .btn-group { margin-top: 30px; display: grid; gap: 10px; }
         .btn-action { width: 100%; padding: 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: 'Cinzel', serif; text-transform: uppercase; font-size: 1rem; transition: all 0.3s; }
         .btn-pdf { background: var(--text-main); color: var(--bg-dark); }
@@ -309,14 +297,12 @@
 </div>
 
 <script>
-    // --- NAVIGASI ---
     function startQuiz() {
         document.getElementById('introScreen').style.display = 'none';
         document.getElementById('quizSection').style.display = 'block';
         initQuiz();
     }
 
-    // --- DATA PERTANYAAN (Logika v12 + Penjelasan v16) ---
     const questions = [
         { 
             id: 1, text: "Apa peran tempur yang kamu inginkan?", 
@@ -360,7 +346,6 @@
         }
     ];
 
-    // --- DATA ARCHETYPES (v16 STRUCTURE + v12 TAGS) ---
     const archetypes = [
         {
             name: "Draconic Sorcerer", 
@@ -439,7 +424,6 @@
         }
     ];
 
-    // DEFINISI STATISTIK
     const statInfo = {
         str: "Kekuatan Otot. (Melee & Angkat Beban)",
         dex: "Ketangkasan. (AC, Panah & Refleks)",
@@ -453,7 +437,6 @@
     let finalChar = null;
     let selectedAlignment = "";
 
-    // --- LOGIC ---
     function initQuiz() {
         const c = document.getElementById('quizContainer');
         c.innerHTML = "";
@@ -490,9 +473,7 @@
         let best = archetypes[0], max = -1;
         archetypes.forEach(a => {
             let s = 0;
-            // 1. Match Tags
             a.tags.forEach(t => s += (userPoints[t] || 0));
-            // 2. Match Primary Stat (Weighted heavily)
             s += (userPoints[a.primaryStat] || 0);
             
             if(s > max) { max = s; best = a; }
@@ -526,13 +507,20 @@
         for(let k in finalChar.stats) {
             let val = finalChar.stats[k];
             let mod = getMod(val);
-            htmlStats += `<div class="attr-card"><span class="attr-val">${val}</span><span class="attr-mod">${fmtMod(mod)}</span><span class="attr-name">${k.toUpperCase()}</span><span class="attr-exp">${statInfo[k]}</span></div>`;
+            htmlStats += `
+            <div class="attr-card">
+                <span class="attr-val">${val}</span>
+                <span class="attr-mod">${fmtMod(mod)}</span>
+                <span class="attr-name">${k.toUpperCase()}</span>
+                <span class="attr-exp">${statInfo[k]}</span>
+            </div>`;
         }
         document.getElementById('statGrid').innerHTML = htmlStats;
 
         const pMod = getMod(finalChar.stats[finalChar.primaryStat]);
         document.getElementById('atkMod').innerText = fmtMod(pMod);
         document.getElementById('dmgMod').innerText = fmtMod(pMod);
+
         document.getElementById('featuresList').innerHTML = finalChar.features.map(f => `<li>${f}</li>`).join('');
     }
 
@@ -548,22 +536,20 @@
         document.getElementById('generatedName').innerText = list[Math.floor(Math.random()*list.length)];
     }
 
-    // --- PDF GENERATOR (Professional v18 Logic) ---
     async function generatePDF() {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
         
-        // --- 1. HEADER BLOCK ---
         doc.setFillColor(25, 25, 25);
         doc.rect(0, 0, 210, 45, 'F');
         
-        doc.setTextColor(217, 48, 37); // Merah
+        doc.setTextColor(217, 48, 37);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(22);
         const charName = document.getElementById('generatedName').innerText.toUpperCase();
         doc.text(charName, 105, 20, { align: "center" });
         
-        doc.setTextColor(255, 255, 255); // Putih
+        doc.setTextColor(255, 255, 255);
         doc.setFontSize(12);
         doc.setFont("helvetica", "normal");
         doc.text(`ARCHETYPE: ${finalChar.name.toUpperCase()}  |  ALIGNMENT: ${selectedAlignment.toUpperCase()}`, 105, 30, { align: "center" });
@@ -573,7 +559,6 @@
 
         let y = 60;
 
-        // --- 2. COMBAT STATS (Lingkaran Visual) ---
         const modDex = getMod(finalChar.stats.dex);
         const modCon = getMod(finalChar.stats.con);
         const ac = (finalChar.name.includes("Draconic")) ? 13 + modDex : (10 + modDex);
@@ -597,7 +582,6 @@
 
         y += 40;
 
-        // --- 3. STATISTIK GRID ---
         doc.setFontSize(14);
         doc.setTextColor(217, 48, 37);
         doc.text("ATRIBUT DASAR", 15, y);
@@ -631,7 +615,6 @@
 
         y += 40;
 
-        // --- 4. ATTACK CALCULATOR ---
         doc.setFillColor(245, 245, 245);
         doc.rect(15, y, 180, 25, 'F');
         doc.setFontSize(12);
@@ -648,7 +631,6 @@
 
         y += 40;
 
-        // --- 5. FEATURES LIST ---
         doc.setFontSize(14);
         doc.setTextColor(217, 48, 37);
         doc.text("KEMAMPUAN & FITUR", 15, y);
@@ -665,7 +647,6 @@
             y += (lines.length * 6) + 2;
         });
 
-        // Footer
         doc.setFontSize(8);
         doc.setTextColor(150, 150, 150);
         doc.text("Generated by The Genesis Grimoire", 105, 290, { align: "center" });
